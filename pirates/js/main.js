@@ -1,17 +1,25 @@
 // Démarrage du jeu : sauvegarde, gains hors ligne, océan, menus, mise à jour.
-import { APP_VERSION } from './version.js?v=20261205192830';
-import { newGame, applyOffline, finishLevel } from './engine.js?v=20261205192830';
-import './crew.js?v=20261205192830';
-import { createSaveStore } from './save.js?v=20261205192830';
-import { createSea } from './sea.js?v=20261205192830';
-import { createUI, fmt } from './ui.js?v=20261205192830';
-import { recordVisit, recordPlayTime, recordLevel, statsSummary } from './stats.js?v=20261205192830';
+import { APP_VERSION } from './version.js?v=20261205195333';
+import { newGame, applyOffline, finishLevel } from './engine.js?v=20261205195333';
+import './crew.js?v=20261205195333';
+import { createSaveStore } from './save.js?v=20261205195333';
+import { createSea } from './sea.js?v=20261205195333';
+import { createUI, fmt } from './ui.js?v=20261205195333';
+import { recordVisit, recordPlayTime, recordLevel, statsSummary } from './stats.js?v=20261205195333';
 
 const store = createSaveStore(window.localStorage);
-let state = store.load();
-if (!state) state = newGame(Date.now(), (Math.random() * 2 ** 31) >>> 0);
-recordVisit(state, Date.now());      // à lire avant applyOffline, qui remet lastSeen à maintenant
-const firstOffline = applyOffline(state, Date.now());
+const fresh = () => newGame(Date.now(), (Math.random() * 2 ** 31) >>> 0);
+let state, firstOffline;
+try {
+  state = store.load() || fresh();
+  recordVisit(state, Date.now());      // à lire avant applyOffline, qui remet lastSeen à maintenant
+  firstOffline = applyOffline(state, Date.now());
+} catch (e) {
+  // Sauvegarde impossible à reprendre : on la garde de côté et on repart d'une partie neuve
+  try { localStorage.setItem('pirates-save-backup', localStorage.getItem('pirates-save') || ''); } catch (e2) { /* stockage bloqué */ }
+  state = fresh();
+  firstOffline = { seconds: 0 };
+}
 
 function save() {
   state.lastSeen = Date.now();
@@ -42,7 +50,8 @@ if (firstOffline.seconds > 60) ui.showAbsence(firstOffline);
 save();
 
 // Sauvegardes régulières, et temps de jeu (seulement quand l'écran est visible)
-setInterval(save, 10_000);
+// (pas en arrière-plan : lastSeen doit rester l'heure du départ, pour compter les gains hors ligne)
+setInterval(() => { if (document.visibilityState === 'visible') save(); }, 10_000);
 setInterval(() => { if (document.visibilityState === 'visible') recordPlayTime(state, 1); }, 1000);
 
 // Écran caché des statistiques de test : 5 appuis en moins de 3 s sur le titre

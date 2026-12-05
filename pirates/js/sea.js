@@ -1,9 +1,9 @@
 // L'océan à l'écran : mode tranquille, bandeau « Niveau N », niveau piloté au doigt, effets.
-import { SHIPS, SEAS, ENEMIES, POWERS, RES_ICON, LEVEL_SCALE } from './data.js?v=20261205192830';
-import { shipStats, tickIdle, levelSea, isBossLevel } from './engine.js?v=20261205192830';
-import { pirateDef } from './crew.js?v=20261205192830';
-import { levelConfig, createLevel, stepLevel, autoPilot } from './sim.js?v=20261205192830';
-import * as A from './art.js?v=20261205192830';
+import { SHIPS, SEAS, ENEMIES, POWERS, RES_ICON, LEVEL_SCALE } from './data.js?v=20261205195333';
+import { shipStats, tickIdle, levelSea, isBossLevel } from './engine.js?v=20261205195333';
+import { pirateDef } from './crew.js?v=20261205195333';
+import { levelConfig, createLevel, stepLevel, autoPilot } from './sim.js?v=20261205195333';
+import * as A from './art.js?v=20261205195333';
 
 const W = 360;
 const BANNER_TIME = 1.6;
@@ -15,6 +15,8 @@ export function createSea(canvas, getState, callbacks) {
   let mode = 'idle';            // 'idle' | 'banner' | 'level' | 'ending'
   let L = null;                 // simulation en cours (tranquille ou niveau)
   let levelIndex = 0, bannerT = 0, endT = 0, endResult = null;
+  let steered = false;           // le joueur a-t-il déjà touché l'écran pendant ce niveau ?
+  const hintVisible = () => (mode === 'banner' || mode === 'level') && !steered && getState().progress.cleared < 2;
   let input = { targetX: null, power: null };
   let pointerId = null;
   let t = 0, scroll = 0, last = 0, idleAcc = 0, shake = 0, hurtFlash = 0;
@@ -51,7 +53,7 @@ export function createSea(canvas, getState, callbacks) {
     const state = getState();
     levelIndex = index;
     L = createLevel(levelConfig(index, (state.seed + index * 101 + (state.rolls || 0)) >>> 0), shipStats(state), state.powers, { height: H });
-    mode = 'banner'; bannerT = 0;
+    mode = 'banner'; bannerT = 0; steered = false;
     input = { targetX: null, power: null };
     fx.length = 0; texts.length = 0;
     return true;
@@ -88,6 +90,7 @@ export function createSea(canvas, getState, callbacks) {
     const btn = powerButtons().find(b => Math.hypot(b.x - p.x, b.y - p.y) < b.r + 6);
     if (btn) { input.power = btn.i; ev.preventDefault(); return; }
     pointerId = ev.pointerId;
+    steered = true;
     input.targetX = p.x;
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) { /* rien */ }
     ev.preventDefault();
@@ -234,6 +237,19 @@ export function createSea(canvas, getState, callbacks) {
       ctx.font = '24px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(P.icon, b.x, b.y + 1); ctx.textBaseline = 'alphabetic';
     }
+    // aide au pilotage pour les premiers niveaux, jusqu'au premier geste
+    if (hintVisible()) {
+      const y = Math.min(H - 130, L.py - 105);
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(W / 2 - 128, y - 22, 256, 40, 20);
+      ctx.fillStyle = 'rgba(244,227,193,0.95)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#3a1d0b'; ctx.stroke();
+      ctx.fillStyle = '#3a1d0b'; ctx.font = '800 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Glisse le doigt pour diriger', W / 2 + 14, y - 1);
+      ctx.font = '22px system-ui';
+      ctx.fillText('👆', W / 2 - 104 + Math.sin(t * 4) * 6, y);
+      ctx.restore();
+    }
     // bandeau « Niveau N »
     if (mode === 'banner') {
       const k = bannerT < 0.35 ? bannerT / 0.35 : bannerT > BANNER_TIME - 0.35 ? (BANNER_TIME - bannerT) / 0.35 : 1;
@@ -275,5 +291,6 @@ export function createSea(canvas, getState, callbacks) {
     refresh() { if (mode === 'idle') startIdle(); },
     isInLevel() { return mode !== 'idle'; },
     get level() { return L; },
+    hintVisible,
   };
 }

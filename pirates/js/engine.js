@@ -1,8 +1,8 @@
 // Règles du jeu (sans affichage) : état de partie, bateau, économie, fin de niveau.
 import {
   SAVE_VERSION, RESOURCES, PARTS, PART_MATERIAL, PART_FX, PART_COST, SHIPS, BASE_SPEED, BASE_RANGE,
-  BASE_MAGNET, LEVEL_POWER, REPLAY_LOOT_MULT, OFFLINE, SEAS,
-} from './data.js?v=20261205192830';
+  BASE_MAGNET, LEVEL_POWER, REPLAY_LOOT_MULT, OFFLINE, SEAS, PIRATES, POWERS, MAX_STARS,
+} from './data.js?v=20261205195333';
 
 const zeroRes = () => ({ gold: 0, wood: 0, cloth: 0, iron: 0 });
 let crewBonusFn = () => ({ hp: 0, damage: 0, speed: 0, lootMult: 0, range: 0 });
@@ -23,6 +23,51 @@ export function newGame(now, seed) {
     progress: { cleared: 0 },
     stats: {},
   };
+}
+
+// Remet d'aplomb une sauvegarde lue sur le téléphone : champs manquants complétés, nombres abîmés
+// remis à 0, pirates ou pouvoirs inconnus retirés. La progression valide est gardée.
+export function repairState(raw) {
+  const d = newGame(Date.now(), 1);
+  const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const int = (x, lo, hi, def = lo) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.floor(x))) : def);
+  const num = (x) => (Number.isFinite(x) && x >= 0 ? x : 0);
+  const s = { ...d, ...obj(raw) };
+  s.v = SAVE_VERSION;
+  for (const k of ['createdAt', 'lastSeen']) s[k] = Number.isFinite(s[k]) ? s[k] : d[k];
+  s.seed = Number.isFinite(s.seed) ? s.seed >>> 0 : d.seed;
+  s.rolls = int(s.rolls, 0, 1e9);
+  const res = obj(s.res); s.res = {};
+  for (const k of RESOURCES) s.res[k] = num(res[k]);
+  const ship = obj(s.ship);
+  const model = int(ship.model, 0, SHIPS.length - 1);
+  const def = SHIPS[model];
+  const parts = obj(ship.parts);
+  s.ship = { model, parts: {} };
+  for (const k of PARTS) s.ship.parts[k] = int(parts[k], 0, def.maxPartLevel);
+  const powers = Array.isArray(s.powers) ? s.powers : [];
+  s.powers = [];
+  for (let i = 0; i < def.powerSlots; i++) {
+    const id = powers[i];
+    s.powers.push(id && POWERS[id] && !s.powers.includes(id) ? id : null);
+  }
+  if (s.powers.every(p => p == null)) s.powers[0] = SHIPS[0].power;
+  const crew = obj(s.crew);
+  const known = new Set(PIRATES.map(p => p.id));
+  const seen = new Set();
+  s.crew = { ...crew, roster: [], aboard: [] };
+  for (const e of Array.isArray(crew.roster) ? crew.roster : []) {
+    if (e && known.has(e.id) && !seen.has(e.id)) { seen.add(e.id); s.crew.roster.push({ id: e.id, stars: int(e.stars, 1, MAX_STARS, 1) }); }
+  }
+  const aboard = Array.isArray(crew.aboard) ? crew.aboard : [];
+  for (let i = 0; i < def.crewSlots; i++) {
+    const id = aboard[i];
+    s.crew.aboard.push(id && seen.has(id) && !s.crew.aboard.includes(id) ? id : null);
+  }
+  if (crew.recruits != null) s.crew.recruits = int(crew.recruits, 0, 1e6);
+  s.progress = { ...obj(s.progress), cleared: int(obj(s.progress).cleared, 0, 1e6) };
+  s.stats = obj(s.stats);
+  return s;
 }
 
 export function shipStats(state) {

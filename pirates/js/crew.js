@@ -1,7 +1,7 @@
 // Équipage : taverne, doublons (étoiles), places à bord, prisonniers, bonus.
-import { RARITIES, JOBS, PIRATES, TAVERN, MAX_STARS, STAR_BONUS } from './data.js?v=20261205192830';
-import { makeRng } from './rng.js?v=20261205192830';
-import { canPay, setCrewHooks } from './engine.js?v=20261205192830';
+import { RARITIES, JOBS, PIRATES, TAVERN, MAX_STARS, STAR_BONUS } from './data.js?v=20261205195333';
+import { makeRng } from './rng.js?v=20261205195333';
+import { canPay, setCrewHooks } from './engine.js?v=20261205195333';
 
 export const pirateDef = (id) => PIRATES.find(p => p.id === id);
 export const rarityDef = (id) => RARITIES.find(r => r.id === id);

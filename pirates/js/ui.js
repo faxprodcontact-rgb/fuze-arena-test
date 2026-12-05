@@ -1,12 +1,12 @@
 // Menus par-dessus l'océan : HUD, Chantier, Équipage / Taverne, fenêtres.
 import {
   SHIPS, PARTS, PART_NAME, POWERS, SEAS, ENEMIES, RESOURCES, RES_ICON, RES_NAME, JOBS, MAX_STARS,
-} from './data.js?v=20261205192830';
+} from './data.js?v=20261205195333';
 import {
   shipStats, partCost, upgradePart, canEvolve, evolve, equipPower, unlockedPowers, levelSea, isBossLevel, idleRate, canPay,
-} from './engine.js?v=20261205192830';
-import { recruit, assignCrew, pirateDef, rarityDef, pirateBonus, tavernCost, nextRng } from './crew.js?v=20261205192830';
-import { drawPirate, drawShip } from './art.js?v=20261205192830';
+} from './engine.js?v=20261205195333';
+import { recruit, assignCrew, pirateDef, rarityDef, pirateBonus, tavernCost, nextRng } from './crew.js?v=20261205195333';
+import { drawPirate, drawShip } from './art.js?v=20261205195333';
 
 export function fmt(n) {
   n = Math.floor(n + 1e-9);

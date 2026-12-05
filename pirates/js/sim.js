@@ -1,8 +1,8 @@
 // Niveaux : génération et simulation pas à pas (sans affichage).
 // Le monde fait 360 de large ; le bateau du joueur est à 75 % de la hauteur et les ennemis descendent.
-import { SEAS, ENEMIES, POWERS, PRISONER, LEVEL_LOOT, LEVEL_SCALE, LEVEL_SPAWN, BASE_SPEED, BASE_RANGE, BASE_MAGNET } from './data.js?v=20261205192830';
-import { makeRng } from './rng.js?v=20261205192830';
-import { levelSea, isBossLevel, recommendedPower } from './engine.js?v=20261205192830';
+import { SEAS, ENEMIES, POWERS, PRISONER, LEVEL_LOOT, LEVEL_SCALE, LEVEL_SPAWN, BASE_SPEED, BASE_RANGE, BASE_MAGNET } from './data.js?v=20261205195333';
+import { makeRng } from './rng.js?v=20261205195333';
+import { levelSea, isBossLevel, recommendedPower } from './engine.js?v=20261205195333';
 
 const W = 360, STEP = 1 / 60, PLAYER_R = 23;
 const MATS = ['wood', 'cloth', 'iron'];
