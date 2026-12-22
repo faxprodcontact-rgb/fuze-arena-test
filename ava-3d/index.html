@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
+<script>
+// le paquet du jeu est en 2 morceaux (index.pck.0, .1...) : on les télécharge ensemble et on les recolle
+(function(){var f0=window.fetch.bind(window),N=2;window.fetch=function(u,o){
+if(typeof u!=="string"||u.indexOf("index.pck?")<0)return f0(u,o);
+var q=u.slice(u.indexOf("?")),b=u.slice(0,u.indexOf("?")),P=[];for(var i=0;i<N;i++)P.push(f0(b+"."+i+q,o));
+return Promise.all(P).then(function(R){for(var r of R)if(!r.ok)return r;var i=0,l=R[0].body.getReader();
+return new Response(new ReadableStream({pull:function(c){return l.read().then(function suite(x){if(!x.done){c.enqueue(x.value);return}
+i++;if(i>=N){c.close();return}l=R[i].body.getReader();return l.read().then(suite)})}}),{status:200,headers:{"Content-Type":"application/octet-stream"}})})}})();
+</script>
+
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>AVA – essai arène 3D</title>
@@ -111,7 +121,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"index.pck?v=1797979964","experimentalVK":false,"fileSizes":{"index.pck":104652524,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","mainPack":"index.pck?v=1797981094","experimentalVK":false,"fileSizes":{"index.pck":109245116,"index.wasm":39513091},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
