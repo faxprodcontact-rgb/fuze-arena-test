@@ -1,79 +1,117 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AVA · Connexion</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- La page de connexion du site : fuze-arena-test/ava/connexion-google.html (la SEULE adresse de retour permise chez Supabase : …/ava/**).
+     Elle sert aux DEUX jeux. L'original est dans le dépôt AVA : prototypes/arene3d/web/connexion-google.html (copié par web/publier.sh).
+       AVA (« ?etat=… ») : comme depuis le 02/11/2026, rien n'a changé.
+       Eclipse Knight (« ?jeu=ek&etat=…&defi=… », depuis le 23/12/2026) : Google rend un code de passage (PKCE) ; l'appli le prend dans la boîte aux
+       lettres ek_relais, le site (« &retour=… ») le reçoit directement. Ce code ne sert à rien sans la clé secrète gardée par le jeu. -->
+<title>Connexion</title>
 <style>
+@font-face { font-family: Lilita; src: url(../ava-3d/lilita.woff2) format("woff2"); font-display: swap; }
 :root{--fond:#0d0b24;--carte:#17143a;--texte:#ece8ff;--doux:#b8b2dd;--or:#ffd34d}
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 0,#3a2a08 0,transparent 45%),radial-gradient(circle at 80% 0,#2c1460 0,transparent 50%),var(--fond);color:var(--texte);font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:420px;margin:24px 16px;padding:28px 22px;text-align:center;background:var(--carte);border:1px solid #3b3570;border-radius:20px}
-img{width:96px;height:96px}
+#logo-ava{width:96px;height:96px}
 h1{font-size:24px;margin:10px 0}
 p{color:var(--doux);margin:8px 0}
 .ok{color:#8cff9e}.erreur{color:#ff8a9a}
+#retour{display:none;margin-top:14px;padding:12px 22px;border-radius:14px;background:var(--or);color:#1b1433;font-weight:700;text-decoration:none}
+#logo-ek{display:none;position:relative;width:min(64vw,250px);aspect-ratio:1;margin:0 auto 6px}
+#logo-ek img{position:absolute;left:10.83%;top:0;width:78.34%;height:78.34%}
+#logo-ek img:last-child{left:0;width:100%;height:100%}
+.ek body{background:linear-gradient(#2a2d6b 0%,#1c1a4e 38%,#0e0c2a 78%) fixed}
+.ek main{background:linear-gradient(#2d2f74,#1b1a4d);border:0;border-radius:24px;box-shadow:0 0 0 3px #f2b63c,0 0 0 7px #150c2c,0 16px 34px rgba(0,0,0,.5)}
+.ek #logo-ava{display:none}.ek #logo-ek{display:block}
+.ek h1{font:26px Lilita,"Arial Rounded MT Bold",sans-serif;color:#ffe49a;text-shadow:0 2px 0 #150c2c}
+.ek p{color:#dcd9f7}.ek p.ok{color:#8cff9e}.ek p.erreur{color:#ffb3b8}
+.ek #retour{font:22px Lilita,"Arial Rounded MT Bold",sans-serif;color:#3b1c04;background:linear-gradient(#ffe48a,#ffbf38 52%,#f59d1e);box-shadow:inset 0 2px 0 rgba(255,255,255,.75),0 4px 0 #9c5208,0 0 0 3px #150c2c}
 </style></head>
 <body><main>
-<img src="../ava-logo.png" alt="AVA">
+<img id="logo-ava" alt="AVA">
+<div id="logo-ek"></div>
 <h1 id="titre">Connexion…</h1>
 <p id="texte">Un instant.</p>
-<a id="retour" href="avajeu://connexion" style="display:none;margin-top:14px;padding:12px 22px;border-radius:14px;background:var(--or);color:#1b1433;font-weight:700;text-decoration:none">Revenir dans AVA</a>
+<a id="retour" href="#">Revenir dans le jeu</a>
 </main>
 <script>
-// La connexion avec Google pour l'application AVA (iPhone, Android ; depuis le 02/11/2026), ou avec Apple
-// (« fournisseur=apple », depuis le 04/11/2026). L'application ouvre cette page avec un code (« etat ») ; la page part chez
-// Google ou Apple (par Supabase), revient ici avec le jeton de connexion, et le dépose sur le serveur sous ce code
-// (ava_relais_ecrire). L'application, qui attend, le récupère (ava_relais_lire).
-// Le retour dans l'application (depuis le 11/11/2026) : l'application déclare l'adresse « avajeu:// », Safari y renvoie
-// tout seul (il peut demander « Ouvrir dans AVA ? ») ; le bouton reste là si le joueur a refusé.
-function retourApp() {
-	// (sur Android, l'application d'essai ne déclare pas encore cette adresse : on dit seulement de revenir dans le jeu)
-	if (/Android/i.test(navigator.userAgent)) {
-		const p = document.createElement("p");
-		p.textContent = "Revenez maintenant dans le jeu AVA (touche des applications récentes, ou l'icône d'AVA).";
-		p.style.marginTop = "14px";
-		document.getElementById("texte").after(p);
-		return;
-	}
-	const bouton = document.getElementById("retour");
-	bouton.style.display = "inline-block";
-	setTimeout(function () { location.href = "avajeu://connexion"; }, 400);
-}
 (async function () {
-	const titre = document.getElementById("titre"), texte = document.getElementById("texte");
-	function dire(t, x, classe) { titre.textContent = t; texte.textContent = x; texte.className = classe || ""; }
+	const $ = (i) => document.getElementById(i), garde = (k) => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+	const dire = (t, x, classe) => { $("titre").textContent = t; $("texte").textContent = x; $("texte").className = classe || ""; };
+	const params = new URLSearchParams(location.search.slice(1)), valeurs = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+	const depart = params.has("etat"), rendu = valeurs.has("access_token") || valeurs.has("code") || valeurs.has("error");
+	let page = null;                                       // Eclipse Knight : { etat, retour } gardés le temps d'aller chez Google
+	try { page = JSON.parse(garde("ek_page") || "null"); } catch (e) { /* rien */ }
+	const ek = depart ? params.get("jeu") === "ek" : (page !== null && !valeurs.has("access_token"));
+	const jeu = ek ? { nom: "Eclipse Knight", adresse: "eclipseknight://connexion", dans: "dans Eclipse Knight" }
+		: { nom: "AVA", adresse: "avajeu://connexion", dans: "dans l'application AVA" };
+	document.title = jeu.nom + " · Connexion";
+	if (ek) {
+		document.documentElement.className = "ek";
+		for (const i of ["eteint", "feu", "heaume", "lettres"]) { const m = new Image(); m.alt = i === "lettres" ? jeu.nom : ""; m.onerror = () => m.remove(); m.src = "../ava-3d/logo-" + i + ".webp"; $("logo-ek").append(m); }
+	} else $("logo-ava").src = "../ava-logo.png";
+
+	// Le retour dans l'application : elle déclare son adresse (avajeu:// ou eclipseknight://), Safari y renvoie tout seul (il peut demander
+	// « Ouvrir dans … ? ») ; le bouton reste là si le joueur a refusé. Sur Android, l'application ne déclare pas encore d'adresse.
+	function retourApp() {
+		if (/Android/i.test(navigator.userAgent)) {
+			const p = document.createElement("p");
+			p.textContent = "Reviens maintenant " + jeu.dans + " (touche des applications récentes, ou l'icône du jeu).";
+			p.style.marginTop = "14px"; $("texte").after(p); return;
+		}
+		$("retour").textContent = "Revenir dans " + (ek ? "le jeu" : "AVA"); $("retour").href = jeu.adresse; $("retour").style.display = "inline-block";
+		setTimeout(() => { location.href = jeu.adresse; }, 400);
+	}
+	async function serveur() {
+		const c = await (await fetch("../ava-serveur.json?t=" + Date.now())).json();
+		return { url: String(c.url || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, ""), cle: String(c.cle || "").trim() };
+	}
+	async function deposer(s, fonction, corps, jeton) {
+		for (let i = 0; ; i++) {                              // (un téléphone qui change de réseau : on réessaie un peu)
+			try {
+				const r = await fetch(s.url + "/rest/v1/rpc/" + fonction, { method: "POST", headers: Object.assign({ "apikey": s.cle, "Content-Type": "application/json" }, jeton ? { "Authorization": "Bearer " + jeton } : {}), body: JSON.stringify(corps) });
+				if (r.ok) return; if (r.status < 500 || i > 2) throw new Error("serveur");
+			} catch (e) { if (i > 2 || e.message === "serveur") throw e; }
+			await new Promise((f) => setTimeout(f, 900));
+		}
+	}
 	try {
-		const config = await (await fetch("../ava-serveur.json?t=" + Date.now())).json();
-		const url = String(config.url || "").trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
-		const cle = String(config.cle || "").trim();
-		const valeurs = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
-		const ici = location.origin + location.pathname;
-		if (valeurs.get("access_token")) {
-			const etat = localStorage.getItem("ava_etat") || "";
+		// ---------- on revient de Google ----------
+		if (rendu && !depart) {
 			history.replaceState(null, "", location.pathname);
-			const r = await fetch(url + "/rest/v1/rpc/ava_relais_ecrire", { method: "POST",
-				headers: { "apikey": cle, "Authorization": "Bearer " + valeurs.get("access_token"), "Content-Type": "application/json" },
-				body: JSON.stringify({ etat: etat }) });
-			localStorage.removeItem("ava_etat");
-			if (!r.ok) throw new Error("serveur");
-			dire("C'est bon !", "Vous êtes connecté. Retour dans l'application AVA…", "ok");
-			retourApp();
-			return;
+			if (ek) {
+				localStorage.removeItem("ek_page");
+				const code = valeurs.get("code") || "";
+				if (page.retour) {                                 // le jeu sur le site : on y retourne, il finit la connexion
+					localStorage.setItem("ek_retour", JSON.stringify({ code: code }));
+					dire("Retour dans le jeu…", "Un instant."); location.replace(page.retour); return;
+				}
+				await deposer(await serveur(), "ek_relais_ecrire", { etat: page.etat, code: code || "refus" });
+				if (code) dire("C'est bon !", "Tu es connecté. Retour dans le jeu…", "ok"); else dire("Connexion annulée", "Reviens dans le jeu pour réessayer.", "erreur");
+			} else if (valeurs.get("access_token")) {
+				const etat = garde("ava_etat"); localStorage.removeItem("ava_etat");
+				await deposer(await serveur(), "ava_relais_ecrire", { etat: etat }, valeurs.get("access_token"));
+				dire("C'est bon !", "Vous êtes connecté. Retour dans l'application AVA…", "ok");
+			} else dire("Connexion annulée", "Revenez dans l'application AVA pour réessayer.", "erreur");
+			retourApp(); return;
 		}
-		if (valeurs.get("error")) {
-			dire("Connexion annulée", "Revenez dans l'application AVA pour réessayer.", "erreur");
-			retourApp();
-			return;
-		}
-		const params = new URLSearchParams(location.search.slice(1));
-		const etat = params.get("etat") || "";
-		const fournisseur = params.get("fournisseur") === "apple" ? "apple" : "google";
+		// ---------- le jeu nous envoie chez Google ou Apple ----------
+		const etat = params.get("etat") || "", defi = params.get("defi") || "", fournisseur = params.get("fournisseur") === "apple" ? "apple" : "google";
 		dire("Connexion avec " + (fournisseur === "apple" ? "Apple" : "Google") + "…", "Un instant.");
-		if (!/^[0-9a-f]{32}$/.test(etat)) {
-			dire("Lien incomplet", "Ouvrez cette page depuis l'application AVA (bouton « Continuer avec Google » ou « Continuer avec Apple »).", "erreur");
-			return;
+		if (!/^[0-9a-f]{32}$/.test(etat) || (ek && !/^[0-9A-Za-z_-]{43}$/.test(defi))) {
+			dire("Lien incomplet", ek || params.has("jeu") ? "Ouvre cette page depuis le jeu (bouton « Continuer avec Google »)." : "Ouvrez cette page depuis l'application AVA (bouton « Continuer avec Google » ou « Continuer avec Apple »).", "erreur"); return;
 		}
-		localStorage.setItem("ava_etat", etat);
-		location.href = url + "/auth/v1/authorize?provider=" + fournisseur + "&redirect_to=" + encodeURIComponent(ici);
+		const s = await serveur(), ici = location.origin + location.pathname;
+		let plus = "";
+		if (ek) {
+			let retour = "";                                      // (seulement une page de ce site-ci : personne ne peut nous faire envoyer le code ailleurs)
+			if (params.get("retour")) { const u = new URL(params.get("retour"), location.href); if (u.origin !== location.origin) throw new Error("retour"); retour = u.pathname + u.search; }
+			localStorage.removeItem("ava_etat"); localStorage.setItem("ek_page", JSON.stringify({ etat: etat, retour: retour }));
+			plus = "&code_challenge=" + defi + "&code_challenge_method=s256" + (fournisseur === "google" ? "&prompt=select_account" : "");
+		} else { localStorage.removeItem("ek_page"); localStorage.setItem("ava_etat", etat); }
+		location.href = s.url + "/auth/v1/authorize?provider=" + fournisseur + "&redirect_to=" + encodeURIComponent(ici) + plus;
 	} catch (e) {
-		dire("Oups", "La connexion n'a pas marché. Revenez dans l'application AVA et réessayez.", "erreur");
+		dire("Oups", ek ? "La connexion n'a pas marché. Reviens dans le jeu et réessaie." : "La connexion n'a pas marché. Revenez dans l'application AVA et réessayez.", "erreur");
+		if (rendu) retourApp();
 	}
 })();
 </script>
